@@ -4,6 +4,7 @@ import re
 import sqlite3
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from uuid import uuid4
 
 
@@ -91,6 +92,10 @@ class Wallet:
 
 class WalletHandler(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path in {"/", "/accounts"}:
+            page = Path(__file__).with_name("index.html").read_bytes()
+            self.send_body(200, "text/html; charset=utf-8", page)
+            return
         self.handle_request()
 
     def do_POST(self):
@@ -105,9 +110,11 @@ class WalletHandler(BaseHTTPRequestHandler):
             if getattr(error, "sqlite_errorcode", None) != sqlite3.SQLITE_BUSY:
                 raise
             status, payload = 503, {"error": "database_busy"}
-        body = json.dumps(payload).encode("utf-8")
+        self.send_body(status, "application/json", json.dumps(payload).encode("utf-8"))
+
+    def send_body(self, status, content_type, body):
         self.send_response(status)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)

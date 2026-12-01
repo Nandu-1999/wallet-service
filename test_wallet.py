@@ -44,7 +44,10 @@ class WalletAPITests(unittest.TestCase):
         output.seek(0)
         with HTTPResponse(SimpleNamespace(makefile=lambda *_: output)) as response:
             response.begin()
-            return response.status, json.loads(response.read())
+            body = response.read()
+            if response.headers.get_content_type() == "text/html":
+                return response.status, body.decode("utf-8")
+            return response.status, json.loads(body)
 
     def create_account(self):
         status, payload = self.request("POST", "/accounts")
@@ -62,6 +65,14 @@ class WalletAPITests(unittest.TestCase):
             "to_account_id": self.destination if destination is None else destination,
             "amount_paise": amount,
         })
+
+    def test_preview_serves_wallet_forms(self):
+        for path in ("/", "/accounts"):
+            with self.subTest(path=path):
+                status, page = self.request("GET", path)
+                self.assertEqual(status, 200)
+                for action in ("create", "balance", "deposit", "transfer"):
+                    self.assertIn(f'data-action="{action}"', page)
 
     def test_transfer_moves_paise(self):
         self.assertEqual(self.transfer(40), (200, {

@@ -8,6 +8,8 @@ python wallet.py
 
 The API listens on `http://127.0.0.1:8000` and stores accounts in `wallet.sqlite3`. Use `--port` or `--db` to override those defaults. Run the tests with `python -m unittest -v`.
 
+Open [the local wallet page](http://127.0.0.1:8000/) to try the four operations from your browser.
+
 | Method and path | JSON request body | Success response |
 | --- | --- | --- |
 | `POST /accounts` | None | `201` with `account_id` and `balance_paise` |
