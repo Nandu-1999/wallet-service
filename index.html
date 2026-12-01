@@ -31,6 +31,7 @@
     <form data-action="create">
       <h2>Create an account</h2>
       <button>Create account</button>
+      <label>New account ID<input id="created-account" readonly placeholder="Create an account first"></label>
     </form>
     <form data-action="balance">
       <h2>Check a balance</h2>
@@ -45,6 +46,7 @@
     </form>
     <form data-action="transfer">
       <h2>Make a transfer</h2>
+      <small>Use the IDs from two different accounts you created.</small>
       <label>From account ID<input name="account" required pattern="[0-9a-f]{32}"></label>
       <label>To account ID<input name="destination" required pattern="[0-9a-f]{32}"></label>
       <label>Amount in paise<input name="amount" inputmode="numeric" required pattern="[1-9][0-9]*" maxlength="19"></label>
@@ -59,6 +61,18 @@
 <script>
   const response = document.querySelector("#response");
   const buttons = document.querySelectorAll("button");
+  const createdAccount = document.querySelector("#created-account");
+
+  for (const field of document.querySelectorAll('input[name="account"], input[name="destination"]')) {
+    field.title = "Use the 32-character ID from Create account.";
+    field.addEventListener("input", () => {
+      field.value = field.value.trim().toLowerCase();
+      field.setCustomValidity("");
+    });
+    field.addEventListener("invalid", () => {
+      field.setCustomValidity("Paste the 32-character ID from Create account.");
+    });
+  }
 
   document.querySelector(".actions").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -93,7 +107,16 @@
     response.textContent = "Sending request…";
     try {
       const result = await fetch(url, options);
-      response.textContent = `HTTP ${result.status}\n${await result.text()}`;
+      const body = await result.text();
+      response.textContent = `HTTP ${result.status}\n${body}`;
+      if (action === "create" && result.ok) {
+        const accountId = JSON.parse(body).account_id;
+        createdAccount.value = accountId;
+        for (const field of document.querySelectorAll('[data-action="balance"] input, [data-action="deposit"] input[name="account"]')) {
+          field.value = accountId;
+          field.setCustomValidity("");
+        }
+      }
     } catch {
       response.textContent = "Could not reach the wallet API. Check that the server is running.";
     } finally {
